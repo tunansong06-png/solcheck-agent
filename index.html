@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>SolCheck Agent — Grounded Solana AI Research & MCP Desk</title>
+  <meta name="description" content="Zero-hallucination Solana due-diligence, new-pool scout, and catalyst agent with clickable CoinGecko API & Solana Mainnet RPC provenance plus a stdio MCP server." />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo-badge">SA</div>
+      <div>
+        <div class="brand-name">SolCheck Agent</div>
+        <div class="brand-sub">Grounded Solana AI Research Agent + Stdio MCP Server</div>
+      </div>
+    </div>
+    <div class="topbar-meta">
+      <span id="sol-pill" class="pill pill-neutral">SOL: loading...</span>
+      <span class="pill pill-emerald">Zero-Hallucination Provenance</span>
+      <a class="pill pill-link" href="https://github.com/tunansong06-png/solcheck-agent" target="_blank" rel="noopener">GitHub &amp; MCP</a>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div class="eyebrow">COINGECKO LONG TAIL · AI AGENTS TRACK</div>
+      <h1>Every number traced to live CoinGecko &amp; Solana RPC data.</h1>
+      <p class="hero-copy">
+        Run three autonomous Solana research workflows in your browser — or connect the zero-dependency
+        <code>solcheck-mcp.mjs</code> stdio server directly to Claude Code / Cursor. Every claim carries a clickable
+        <code>[1]</code>–<code>[5]</code> provenance citation linked to the exact API call, latency, and JSON payload.
+      </p>
+
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-mode="dd" role="tab" aria-selected="true">
+          <span class="tab-title">1. Token Due-Diligence Agent</span>
+          <span class="tab-desc">5-tool grounded memo + OHLCV + slippage + RPC authority check</span>
+        </button>
+        <button class="mode-tab" data-mode="scout" role="tab" aria-selected="false">
+          <span class="tab-title">2. New-Pool Scout Agent</span>
+          <span class="tab-desc">Screens 15 newest Solana pools + 1-call batch RPC authority filter</span>
+        </button>
+        <button class="mode-tab" data-mode="mover" role="tab" aria-selected="false">
+          <span class="tab-title">3. "Why Did It Move?" Agent</span>
+          <span class="tab-desc">Decomposes 24h move into SOL beta, Vol/Liq turnover &amp; order flow</span>
+        </button>
+      </div>
+    </section>
+
+    <section class="control-panel">
+      <!-- Mode 1 Controls -->
+      <div id="controls-dd" class="controls-row">
+        <div class="field grow">
+          <label for="dd-token">Solana Ticker or SPL Mint Address</label>
+          <input id="dd-token" type="text" value="JUP" placeholder="e.g. JUP, BONK, WIF, or 44-char mint..." />
+        </div>
+        <div class="field small">
+          <label for="dd-trade">Trade Size (USD)</label>
+          <input id="dd-trade" type="number" min="50" step="100" value="1000" />
+        </div>
+        <button id="run-dd" class="btn-primary">Run Due-Diligence Agent</button>
+        <div class="quick-chips">
+          <span>Quick run:</span>
+          <button class="chip" data-dd="JUP">JUP</button>
+          <button class="chip" data-dd="BONK">BONK</button>
+          <button class="chip" data-dd="RAY">RAY</button>
+          <button class="chip" data-dd="WIF">WIF</button>
+          <button class="chip" data-dd="EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v">USDC (Active Auth)</button>
+        </div>
+      </div>
+
+      <!-- Mode 2 Controls -->
+      <div id="controls-scout" class="controls-row hidden">
+        <div class="field small">
+          <label for="scout-liq">Min Liquidity ($)</label>
+          <input id="scout-liq" type="number" min="1000" step="1000" value="10000" />
+        </div>
+        <div class="field small">
+          <label for="scout-slip">Max $1K Slippage (%)</label>
+          <input id="scout-slip" type="number" min="0.5" max="50" step="0.5" value="5" />
+        </div>
+        <div class="field small">
+          <label for="scout-limit">Pools to Screen</label>
+          <input id="scout-limit" type="number" min="5" max="20" step="1" value="15" />
+        </div>
+        <label class="checkbox-wrap">
+          <input id="scout-auth" type="checkbox" checked />
+          <span>Require Revoked Mint &amp; Freeze Authorities</span>
+        </label>
+        <button id="run-scout" class="btn-primary">Run New-Pool Scout</button>
+      </div>
+
+      <!-- Mode 3 Controls -->
+      <div id="controls-mover" class="controls-row hidden">
+        <div class="field grow">
+          <label for="mover-token">Target Token (or leave "top_mover" to auto-pick strongest trending Solana mover)</label>
+          <input id="mover-token" type="text" value="top_mover" placeholder="top_mover, JUP, BONK, WIF, or mint..." />
+        </div>
+        <button id="run-mover" class="btn-primary">Explain Live Move</button>
+        <div class="quick-chips">
+          <span>Quick run:</span>
+          <button class="chip" data-mover="top_mover">Auto Top Mover</button>
+          <button class="chip" data-mover="JUP">JUP</button>
+          <button class="chip" data-mover="WIF">WIF</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace-grid">
+      <!-- Left: Grounded Memo / Output -->
+      <div class="card memo-card">
+        <div class="card-head">
+          <div>
+            <h2 id="output-title">Agent Grounded Output</h2>
+            <div id="output-subtitle" class="muted">Click any [N] citation badge to inspect the live API source &amp; raw payload.</div>
+          </div>
+          <div class="head-actions">
+            <button id="btn-copy-md" class="btn-secondary">Copy Markdown</button>
+            <button id="btn-copy-json" class="btn-secondary">Copy JSON</button>
+          </div>
+        </div>
+        <div id="kpi-strip" class="kpi-strip hidden"></div>
+        <div id="memo-body" class="memo-body">
+          <div class="empty-state">Running initial live CoinGecko + Solana RPC agent trace...</div>
+        </div>
+      </div>
+
+      <!-- Right: Live Tool-Call Execution Trace + Provenance Ledger -->
+      <div class="side-stack">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Live Agent Tool-Call Trace</h2>
+              <div class="muted">Real HTTP requests executed by this run</div>
+            </div>
+            <span id="trace-status" class="pill pill-neutral">Idle</span>
+          </div>
+          <ol id="trace-list" class="trace-list"></ol>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>Verifiable Provenance Ledger</h2>
+              <div class="muted">Click a citation in the memo or expand any source below</div>
+            </div>
+          </div>
+          <div id="provenance-list" class="provenance-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card mcp-card">
+      <div class="card-head">
+        <div>
+          <h2>Use SolCheck Agent as a Native MCP Server (Claude Code / Cursor / Claude Desktop)</h2>
+          <div class="muted">Zero npm dependencies (Node.js 20+). Exposes 4 grounded tools over JSON-RPC 2.0 stdio.</div>
+        </div>
+        <button id="btn-copy-mcp" class="btn-secondary">Copy MCP Config</button>
+      </div>
+      <div class="mcp-grid">
+        <pre id="mcp-config" class="code-box">{
+  "mcpServers": {
+    "solcheck-agent": {
+      "command": "node",
+      "args": ["/path/to/solcheck-agent/solcheck-mcp.mjs"]
+    }
+  }
+}</pre>
+        <div class="tool-list">
+          <div class="tool-item"><code>solana_due_diligence_memo</code><span>5-source grounded investment &amp; safety memo with citations</span></div>
+          <div class="tool-item"><code>solana_new_pool_scout</code><span>Screens latest CoinGecko Solana pools + 1-call batch RPC authority filter</span></div>
+          <div class="tool-item"><code>solana_why_did_it_move</code><span>SOL beta vs idiosyncratic alpha, turnover &amp; order-flow driver analysis</span></div>
+          <div class="tool-item"><code>solana_simulate_amm_slippage</code><span>Constant-product AMM price-impact curve across trade sizes</span></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    Built with live CoinGecko API, CoinGecko/GeckoTerminal Solana DEX API &amp; Solana Mainnet RPC (<code>solana-rpc.publicnode.com</code>). Informational analysis only — not financial advice.
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
