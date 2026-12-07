@@ -1,0 +1,46 @@
+{
+  "spec_version": "0.3",
+  "brand": "SolCheck Agent",
+  "homepage": "https://solcheck-agent.pages.dev/",
+  "repository": "https://github.com/tunansong06-png/solcheck-agent",
+  "networks": [
+    {
+      "name": "solcheck_agent",
+      "front_man": "solcheck_coordinator",
+      "hocon": "./solcheck_agent.network.json",
+      "runtime": "./runtime.js",
+      "description": "Grounded Solana market, liquidity, on-chain authority, and catalyst multi-agent network running directly in the visitor's browser with clickable CoinGecko API & Solana Mainnet RPC provenance.",
+      "tags": [
+        "solana",
+        "coingecko",
+        "defi",
+        "token-security",
+        "mcp",
+        "open-agentic-web"
+      ],
+      "sample_queries": [
+        "Run a due-diligence safety memo on JUP with $1000 swap slippage.",
+        "Scout the newest Solana pools and drop anything under $10K liquidity or with active authorities.",
+        "Why did the top trending Solana token move in the last 24 hours?",
+        "Check if USDC has active Mint or Freeze authorities on Solana Mainnet."
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "browser://deterministic-grounded",
+    "mock": false,
+    "byok_supported": true,
+    "byok_router_default": "https://api.openai.com/v1",
+    "note": "Runs deterministically in-browser with zero API key, or synthesizes natural-language answers using any visitor-provided OpenAI-compatible router & key stored strictly in browser sessionStorage."
+  },
+  "allowed_peers": [
+    "https://worldwideagenticweb.org",
+    "https://shutdown-clerk.pages.dev"
+  ],
+  "peer_policy": {
+    "mode": "allowlist-with-consent",
+    "deny_origins": [],
+    "private_context_default": "deny",
+    "note": "Private context (sly_data) is deny-by-default across peer boundaries. Peer manifests are fetched read-only only on explicit user action."
+  }
+}

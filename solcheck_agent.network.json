@@ -1,0 +1,107 @@
+{
+  "metadata": {
+    "name": "solcheck_agent",
+    "version": "1.1.0",
+    "description": "Grounded Solana token due-diligence, new-pool authority scout, and 24h catalyst attribution multi-agent network running in the browser with verifiable CoinGecko & Solana RPC citations.",
+    "sample_queries": [
+      "Run a due-diligence safety memo on JUP with $1000 swap slippage.",
+      "Scout the newest Solana pools and drop thin liquidity or active authorities.",
+      "Why did the top trending Solana token move in the last 24 hours?"
+    ]
+  },
+  "llm_config": {
+    "model_name": "gpt-4o-mini",
+    "mode": "deterministic-or-byok"
+  },
+  "max_steps": 6,
+  "commondefs": {
+    "replacement_strings": {
+      "grounding_rules": "Every number MUST come strictly from live CoinGecko API, GeckoTerminal Solana DEX API, or Solana Mainnet JSON-RPC tool outputs in this session. Never invent prices, liquidity, or authority states. Attach [N] provenance citations to every figure."
+    }
+  },
+  "sly_data_policy": {
+    "default": "deny",
+    "allow_downstream": [],
+    "allow_upstream": []
+  },
+  "tools": [
+    {
+      "name": "solcheck_coordinator",
+      "function": {
+        "description": "Front coordinator that routes visitor or peer Solana market & safety queries to the right specialist agent and enforces citation grounding.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Natural-language Solana research question, ticker, or SPL mint address."
+            }
+          },
+          "required": ["query"]
+        }
+      },
+      "instructions": "Route token audit queries to due_diligence_agent, fresh launch screening to new_pool_scout_agent, and 24h price-move questions to catalyst_attribution_agent. {grounding_rules}",
+      "tools": [
+        "due_diligence_agent",
+        "new_pool_scout_agent",
+        "catalyst_attribution_agent"
+      ]
+    },
+    {
+      "name": "due_diligence_agent",
+      "function": {
+        "description": "Audits a Solana token's spot price, top DEX pool liquidity, 24h hourly OHLCV range, constant-product AMM slippage, and on-chain Mint/Freeze authorities.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "token": { "type": "string", "description": "Solana ticker (e.g. JUP, BONK) or SPL mint address" },
+            "trade_usd": { "type": "number", "description": "Swap size in USD for AMM slippage simulation (default 1000)" }
+          },
+          "required": ["token"]
+        }
+      },
+      "instructions": "Invoke live CoinGecko DEX pool, SOL spot, trending comparables, hourly OHLCV, and Solana Mainnet RPC account checks, then return a citation-grounded risk memo. {grounding_rules}",
+      "tools": [
+        "website_coingecko_token_pools",
+        "website_coingecko_sol_spot",
+        "website_solana_rpc_authorities"
+      ]
+    },
+    {
+      "name": "new_pool_scout_agent",
+      "function": {
+        "description": "Screens the newest Solana DEX pools from CoinGecko against configurable liquidity, slippage, and batch-checked on-chain authority rules.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "min_liquidity_usd": { "type": "number", "default": 10000 },
+            "max_slippage_pct": { "type": "number", "default": 5 },
+            "require_revoked_authorities": { "type": "boolean", "default": true }
+          }
+        }
+      },
+      "instructions": "Fetch CoinGecko Solana new_pools, batch-inspect Mint/Freeze authorities via Solana RPC getMultipleAccounts, and drop high-risk pools with numeric reasons. {grounding_rules}",
+      "tools": [
+        "website_coingecko_new_pools",
+        "website_solana_rpc_authorities"
+      ]
+    },
+    {
+      "name": "catalyst_attribution_agent",
+      "function": {
+        "description": "Explains why a Solana token (or the strongest trending mover) moved over 24h by decomposing SOL beta, Vol/Liq turnover, and buy/sell order flow.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "token": { "type": "string", "default": "top_mover" }
+          }
+        }
+      },
+      "instructions": "Compare the token's 24h price change against live SOL/USD spot beta and report turnover and buy/sell order-flow ratio with inline citations. {grounding_rules}",
+      "tools": [
+        "website_coingecko_sol_spot",
+        "website_coingecko_trending_pools"
+      ]
+    }
+  ]
+}

@@ -83,7 +83,7 @@
         </div>
         <div class="field small">
           <label for="scout-limit">Pools to Screen</label>
-          <input id="scout-limit" type="number" min="5" max="20" step="1" value="15" />
+          <input id="scout-limit" type="number" min="5" max="20" step="1" value="10" />
         </div>
         <label class="checkbox-wrap">
           <input id="scout-auth" type="checkbox" checked />
@@ -155,6 +155,70 @@
     <section class="card mcp-card">
       <div class="card-head">
         <div>
+          <h2>Open Agentic Web Runtime (MVP 0.3 · Browser Multi-Agent + BYOK + Peer Discovery)</h2>
+          <div class="muted">
+            Public manifest: <a href="./agent-manifest.json" target="_blank" rel="noopener"><code>/agent-manifest.json</code></a> ·
+            Network graph: <a href="./solcheck_agent.network.json" target="_blank" rel="noopener"><code>/solcheck_agent.network.json</code></a> ·
+            Browser runtime: <a href="./runtime.js" target="_blank" rel="noopener"><code>/runtime.js</code></a>
+          </div>
+        </div>
+        <span id="oaw-badge" class="pill pill-emerald">Spec Loaded ✓</span>
+      </div>
+
+      <div class="controls-row" style="margin-bottom: 14px;">
+        <div class="field grow">
+          <label for="oaw-query">Ask the Browser Agent Network (auto-routes to Due-Diligence, New-Pool Scout, or Catalyst Agent)</label>
+          <input id="oaw-query" type="text" value="Scout the newest Solana pools and drop thin liquidity or active authorities" placeholder="Ask any Solana safety or market question..." />
+        </div>
+        <button id="btn-oaw-ask" class="btn-primary">Invoke Agent Network</button>
+      </div>
+
+      <div class="mcp-grid">
+        <div class="tool-list">
+          <div class="tool-item">
+            <strong>Visitor BYOK LLM Configuration (Optional · Stored only in sessionStorage)</strong>
+            <span>Runs deterministically in-browser with zero key, or synthesize answers via any OpenAI-compatible endpoint you control.</span>
+          </div>
+          <div class="controls-row">
+            <div class="field grow">
+              <label for="byok-url">LLM Router Base URL</label>
+              <input id="byok-url" type="text" value="https://api.openai.com/v1" />
+            </div>
+            <div class="field small">
+              <label for="byok-model">Model</label>
+              <input id="byok-model" type="text" value="gpt-4o-mini" />
+            </div>
+          </div>
+          <div class="controls-row">
+            <div class="field grow">
+              <label for="byok-key">API Key (never leaves your browser)</label>
+              <input id="byok-key" type="password" placeholder="Optional: sk-... (leave blank for deterministic zero-key mode)" />
+            </div>
+            <button id="btn-byok-save" class="btn-secondary">Save in Session</button>
+          </div>
+          <div id="oaw-answer" class="code-box" style="margin-top:6px; white-space:pre-wrap;">Ready — ask a question above to route across solcheck_coordinator → specialist agents.</div>
+        </div>
+
+        <div class="tool-list">
+          <div class="tool-item">
+            <strong>Cross-Origin Peer Agentic Site Discovery (CORS)</strong>
+            <span>Inspect another conforming Open Agentic Website's public <code>agent-manifest.json</code> directly from your browser.</span>
+          </div>
+          <div class="controls-row">
+            <div class="field grow">
+              <label for="peer-url">Peer Manifest URL</label>
+              <input id="peer-url" type="text" value="https://shutdown-clerk.pages.dev/agent-manifest.json" />
+            </div>
+            <button id="btn-peer-inspect" class="btn-secondary">Inspect Peer</button>
+          </div>
+          <pre id="peer-output" class="code-box">Click "Inspect Peer" to verify live cross-origin Open Agentic Web discovery.</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="card mcp-card">
+      <div class="card-head">
+        <div>
           <h2>Use SolCheck Agent as a Native MCP Server (Claude Code / Cursor / Claude Desktop)</h2>
           <div class="muted">Zero npm dependencies (Node.js 20+). Exposes 4 grounded tools over JSON-RPC 2.0 stdio.</div>
         </div>
@@ -183,6 +247,7 @@
     Built with live CoinGecko API, CoinGecko/GeckoTerminal Solana DEX API &amp; Solana Mainnet RPC (<code>solana-rpc.publicnode.com</code>). Informational analysis only — not financial advice.
   </footer>
 
+  <script src="./runtime.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

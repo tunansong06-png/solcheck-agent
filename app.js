@@ -153,28 +153,38 @@
   async function batchAuthorities(mints, session) {
     const unique = [...new Set(mints.filter(Boolean))];
     if (unique.length === 0) return { id: null, map: new Map() };
-    const { id, json } = await session.callTool(
-      "solana_rpc_batch_authorities",
-      `Solana Mainnet RPC getMultipleAccounts (${unique.length} mints)`,
-      SOLANA_RPC,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          jsonrpc: "2.0",
-          id: 1,
-          method: "getMultipleAccounts",
-          params: [unique, { encoding: "jsonParsed" }]
-        })
-      }
-    );
     const map = new Map();
-    const vals = json?.result?.value || [];
-    unique.forEach((mint, idx) => {
-      const info = vals[idx]?.data?.parsed?.info;
-      map.set(mint, info ? { available: true, mintAuthority: info.mintAuthority ?? null, freezeAuthority: info.freezeAuthority ?? null } : { available: false });
-    });
-    return { id, map };
+    let lastId = null;
+    // Chunk to <= 5 mints per call to stay within public RPC limits, with graceful fallback
+    for (let i = 0; i < unique.length; i += 5) {
+      const chunk = unique.slice(i, i + 5);
+      try {
+        const { id, json } = await session.callTool(
+          "solana_rpc_batch_authorities",
+          `Solana Mainnet RPC getMultipleAccounts (${chunk.length} mints)`,
+          SOLANA_RPC,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              jsonrpc: "2.0",
+              id: 1,
+              method: "getMultipleAccounts",
+              params: [chunk, { encoding: "jsonParsed" }]
+            })
+          }
+        );
+        lastId = id;
+        const vals = json?.result?.value || [];
+        chunk.forEach((mint, idx) => {
+          const info = vals[idx]?.data?.parsed?.info;
+          map.set(mint, info ? { available: true, mintAuthority: info.mintAuthority ?? null, freezeAuthority: info.freezeAuthority ?? null } : { available: false });
+        });
+      } catch {
+        chunk.forEach((mint) => map.set(mint, { available: false }));
+      }
+    }
+    return { id: lastId, map };
   }
 
   function renderKpis(items) {
@@ -571,6 +581,89 @@
   $("#btn-copy-md").addEventListener("click", () => copyWithFeedback($("#btn-copy-md"), lastMarkdown || "No report yet."));
   $("#btn-copy-json").addEventListener("click", () => copyWithFeedback($("#btn-copy-json"), JSON.stringify(lastJson || {}, null, 2)));
   $("#btn-copy-mcp").addEventListener("click", () => copyWithFeedback($("#btn-copy-mcp"), $("#mcp-config").textContent));
+
+  // Open Agentic Web Runtime (MVP 0.3) integration
+  if (window.AgenticWebRuntime) {
+    const rt = window.AgenticWebRuntime;
+    const saved = rt.loadByokConfig();
+    if ($("#byok-url")) $("#byok-url").value = saved.baseUrl || "https://api.openai.com/v1";
+    if ($("#byok-model")) $("#byok-model").value = saved.model || "gpt-4o-mini";
+    if ($("#byok-key")) $("#byok-key").value = saved.apiKey || "";
+
+    rt.loadSpec()
+      .then(({ manifest, network }) => {
+        if ($("#oaw-badge")) {
+          $("#oaw-badge").textContent = `OAW v${manifest.spec_version || "0.3"} · ${(network.tools || []).length} Agents Loaded ✓`;
+        }
+      })
+      .catch(() => {
+        if ($("#oaw-badge")) $("#oaw-badge").textContent = "Spec Check Failed";
+      });
+
+    $("#btn-byok-save")?.addEventListener("click", () => {
+      const cfg = {
+        baseUrl: $("#byok-url").value.trim(),
+        model: $("#byok-model").value.trim(),
+        apiKey: $("#byok-key").value.trim()
+      };
+      rt.saveByokConfig(cfg);
+      const btn = $("#btn-byok-save");
+      btn.textContent = "Saved ✓";
+      setTimeout(() => (btn.textContent = "Save in Session"), 1400);
+    });
+
+    $("#btn-oaw-ask")?.addEventListener("click", async () => {
+      const query = $("#oaw-query").value.trim();
+      const outEl = $("#oaw-answer");
+      if (!query) return;
+      const route = rt.routeQuery(query);
+      outEl.textContent = `solcheck_coordinator → routing to ${route.agent}...`;
+
+      document.querySelectorAll(".mode-tab").forEach((t) => {
+        const active = t.dataset.mode === route.mode;
+        t.classList.toggle("active", active);
+        t.setAttribute("aria-selected", String(active));
+      });
+      $("#controls-dd").classList.toggle("hidden", route.mode !== "dd");
+      $("#controls-scout").classList.toggle("hidden", route.mode !== "scout");
+      $("#controls-mover").classList.toggle("hidden", route.mode !== "mover");
+
+      if (route.mode === "dd") {
+        $("#dd-token").value = route.token || "JUP";
+        await runDueDiligence();
+      } else if (route.mode === "scout") {
+        await runNewPoolScout();
+      } else {
+        $("#mover-token").value = route.token || "top_mover";
+        await runWhyDidItMove();
+      }
+
+      const cfg = rt.loadByokConfig();
+      if (cfg.apiKey) {
+        outEl.textContent = `Synthesizing grounded answer via BYOK router (${cfg.model})...`;
+        try {
+          const reply = await rt.synthesizeWithByok(query, lastMarkdown, cfg);
+          outEl.textContent = `[BYOK ${cfg.model} via ${route.agent}]\n${reply || lastMarkdown}`;
+        } catch (err) {
+          outEl.textContent = `BYOK error (${err.message}) — deterministic grounded fallback:\n\n${lastMarkdown}`;
+        }
+      } else {
+        outEl.textContent = `[Deterministic Zero-Key Mode via ${route.agent}]\n\n${lastMarkdown}`;
+      }
+    });
+
+    $("#btn-peer-inspect")?.addEventListener("click", async () => {
+      const url = $("#peer-url").value.trim();
+      const pre = $("#peer-output");
+      pre.textContent = `Fetching ${url} via browser CORS...`;
+      try {
+        const peer = await rt.inspectPeerManifest(url);
+        pre.textContent = JSON.stringify(peer, null, 2);
+      } catch (err) {
+        pre.textContent = `Cross-origin peer check failed: ${err.message}`;
+      }
+    });
+  }
 
   // Initial auto-run
   runDueDiligence();
